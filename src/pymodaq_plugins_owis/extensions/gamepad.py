@@ -41,9 +41,6 @@ def group_params(name: str, title: str) -> dict:
 
 class GamepadExtension(CustomExt):
 
-    # todo: if you wish to create custom Parameter and corresponding widgets. These will be
-    # automatically added as children of self.settings. Morevover, the self.settings_tree will
-    # render the widgets in a Qtree. If you wish to see it in your app, add is into a Dock
     params = [
         {'title': 'Coarse step used:', 'name': 'use_coarse', 'type': 'bool', 'value': False},
     ] + [group_params(name, title) for name, title in GROUPS.items()]
@@ -81,7 +78,6 @@ class GamepadExtension(CustomExt):
         --------
         pyqtgraph.dockarea.Dock
         """
-        # todo: create docks and add them here to hold your widgets. Here the settings tree in a dock
         self.docks['settings'] = gutils.Dock('Settings')
         self.dockarea.addDock(self.docks['settings'])
         self.docks['settings'].addWidget(self.settings_tree)

@@ -33,6 +33,10 @@ Actuators
 * **OWIS_PS10**: OWIS stages driven by PS 10 control units, one axis per unit, the units being chained on their
   CANopen bus (tested with HVM100N-30-HiSM, LTM60-25-HSM and DMT65-DM6-HSM stages)
 
+Extensions
+==========
+
+* **Gamepad**: jog the actuators of the Dashboard with a USB gamepad (optional, see below)
 
 Installation instructions
 =========================
@@ -68,6 +72,30 @@ with the values shown by OWISoft in *Control > Define positioning unit*::
 The axes of the local file replace those of the template. *Home* runs the reference run of the PS 10 (mode 4:
 approach the reference switch, release it, set the position to 0), then moves the axis to its ``home_position``.
 
+Gamepad extension
+=================
+
+The extension needs pygame, an optional dependency::
+
+    pip install pymodaq_plugins_owis[gamepad]
+
+Open it from the *Extensions* menu of the Dashboard, choose in its settings the actuator moved by each group of keys
+and its fine and coarse steps (in the unit of the actuator), then press *Activate*. While a key is held, the
+actuator moves by one step each time the previous one is done, so it stops at most one step after the key is released.
+
+=====================  ===============================================
+Key                    Action
+=====================  ===============================================
+D-pad left / right     actuator of *Pad left/right*, minus / plus
+D-pad down / up        actuator of *Pad up/down*, minus / plus
+L / R                  actuator of *L / R buttons*, minus / plus
+Y / X                  actuator of *Y / X buttons*, minus / plus
+A                      switch between the fine and the coarse steps
+B                      stop all the actuators; no move while held
+=====================  ===============================================
+
+The numbers of the axes and buttons are those of the gamepad it was developed with (a USB gamepad whose D-pad is
+seen by pygame as two axes); they are defined at the top of ``extensions/gamepad.py``.
 
 Development
 ===========
