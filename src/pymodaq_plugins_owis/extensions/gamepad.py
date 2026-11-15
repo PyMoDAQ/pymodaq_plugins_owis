@@ -27,24 +27,26 @@ BUTTONS_YX = (3, 2)  # Y, X
 BUTTON_STEP = 0  # A: switch between the fine and the coarse step
 BUTTON_STOP = 1  # B: stop all the actuators, and no move while it is held
 
+GROUPS = {'pad_x': 'Pad left/right', 'pad_y': 'Pad up/down',
+          'buttons_lr': 'L / R buttons', 'buttons_yx': 'Y / X buttons'}
+
+
+def group_params(name: str, title: str) -> dict:
+    """Settings of one group of keys: its actuator and its fine and coarse steps."""
+    return {'title': title, 'name': name, 'type': 'group', 'children': [
+        {'title': 'Actuator:', 'name': 'actuator', 'type': 'list', 'limits': ['None']},
+        {'title': 'Fine step:', 'name': 'fine', 'type': 'float', 'value': 0.01, 'min': 0.},
+        {'title': 'Coarse step:', 'name': 'coarse', 'type': 'float', 'value': 0.5, 'min': 0.},
+    ]}
+
 class GamepadExtension(CustomExt):
 
     # todo: if you wish to create custom Parameter and corresponding widgets. These will be
     # automatically added as children of self.settings. Morevover, the self.settings_tree will
     # render the widgets in a Qtree. If you wish to see it in your app, add is into a Dock
     params = [
-        {'title': 'Actuators', 'name': 'actuators', 'type': 'group', 'children': [
-            {'title': 'Pad left/right:', 'name': 'pad_x', 'type': 'list', 'limits': ['None']},
-            {'title': 'Pad up/down:', 'name': 'pad_y', 'type': 'list', 'limits': ['None']},
-            {'title': 'L / R buttons:', 'name': 'buttons_lr', 'type': 'list', 'limits': ['None']},
-            {'title': 'Y / X buttons:', 'name': 'buttons_yx', 'type': 'list', 'limits': ['None']},
-        ]},
-        {'title': 'Step', 'name': 'step', 'type': 'group', 'children': [
-            {'title': 'Fine:', 'name': 'fine', 'type': 'float', 'value': 0.01, 'min': 0.},
-            {'title': 'Coarse:', 'name': 'coarse', 'type': 'float', 'value': 0.5, 'min': 0.},
-            {'title': 'Coarse step used:', 'name': 'use_coarse', 'type': 'bool', 'value': False},
-        ]},
-    ]
+        {'title': 'Coarse step used:', 'name': 'use_coarse', 'type': 'bool', 'value': False},
+    ] + [group_params(name, title) for name, title in GROUPS.items()]
 
     def __init__(self, parent: gutils.DockArea, dashboard):
         # also creates self.modules_manager for this extension, and the extension's own toolbar (named after the
@@ -60,10 +62,10 @@ class GamepadExtension(CustomExt):
         self.update_actuator_lists() # setup_actions, connect_things and do_things_after_ui_setup
 
     def update_actuator_lists(self):
-        """Offer the actuators of the Dashboard's experiment in each list of the settings."""
+        """Offer the actuators of the Dashboard's experiment in the list of each group."""
         names = ['None'] + self.modules_manager.actuators_name
-        for child in self.settings.child('actuators').children():
-            child.setLimits(names)
+        for group in GROUPS:
+            self.settings.child(group, 'actuator').setLimits(names)
 
     def setup_docks_and_widgets(self):
         """Method to be subclassed to setup the docks layout
@@ -148,8 +150,8 @@ class GamepadExtension(CustomExt):
         """Called every 100 ms while the gamepad is active."""
         axes, buttons = self._gamepad.read()
         if BUTTON_STEP in buttons - self._buttons_before:
-            use_coarse = not self.settings['step', 'use_coarse']
-            self.settings.child('step', 'use_coarse').setValue(use_coarse)
+            use_coarse = not self.settings['use_coarse']
+            self.settings.child('use_coarse').setValue(use_coarse)
         if BUTTON_STOP in buttons:
             if BUTTON_STOP not in self._buttons_before:
                 for module in self.modules_manager.actuators_all:
@@ -158,13 +160,13 @@ class GamepadExtension(CustomExt):
             self._buttons_before = buttons
             return
         self._buttons_before = buttons
-        step = self.settings['step', 'coarse' if self.settings['step', 'use_coarse'] else 'fine']
         for group, direction in self.directions(axes, buttons).items():
-            name = self.settings['actuators', group]
+            name = self.settings[group, 'actuator']
             if direction == 0 or name == 'None':
                 continue
             module = self.modules_manager.get_mod_from_name(name, ModuleType.Actuator)
             if module is not None and module.move_done_bool:
+                step = self.settings[group, 'coarse' if self.settings['use_coarse'] else 'fine']
                 module.move_rel(direction * step)
 
     def do_things_after_experiment_set(self, experiment_name: str, show_dashboard: bool = None):
